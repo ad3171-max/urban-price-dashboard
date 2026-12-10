@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>숙박 가격 예측 대시보드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+/* 색은 셋: 먹색(글자·회색 단계) · 파랑(지금·실제·올림) · 주황(내림·경고) */
+:root{color-scheme:light;
+  --bg:#f6f6f7;--surface:#fff;--surface-2:#f2f2f4;--line:#e7e7ea;--grid:#efeff1;
+  --text:#18181b;--text-2:#6b6b73;--text-3:#a1a1aa;
+  --blue:#2563eb;--orange:#ea580c;
+  --l1:var(--text);--l2:var(--text);--l3:var(--text);--pos:var(--blue);--neg:var(--orange);--act:var(--blue)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum"}
+.wrap{max-width:1200px;margin:0 auto;padding:22px 24px 48px}
+.top{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;margin-bottom:16px}
+.top h1{font-size:18px;margin:0 8px 0 0;font-weight:700;letter-spacing:-.2px}
+.tag{font-size:11px;color:var(--text-2);background:var(--surface-2);border-radius:999px;padding:2px 8px;margin-left:8px;font-weight:500;vertical-align:2px}
+.ctl{display:flex;gap:8px;align-items:center;color:var(--text-2);font-size:12.5px}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:8px;padding:2px}
+.seg button{background:none;border:0;color:var(--text-2);padding:4px 9px;font:inherit;font-size:12.5px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg button:focus-visible,.step button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+input[type=range]{accent-color:var(--blue);width:150px;cursor:pointer}
+.hr{color:var(--text);min-width:36px;font-weight:600}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h2{font-size:14px;margin:0 0 2px;font-weight:700}
+.sub{color:var(--text-2);font-size:12px}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--text-2);font-size:11px;font-family:inherit}
+.legend{display:flex;gap:16px;color:var(--text-2);font-size:12px;margin:6px 0 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.legend i.d{border-top-style:dashed}
+.legend i.b{height:9px;border:0;border-radius:2px}
+.hd{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
+.f{display:grid;grid-template-columns:170px 1fr 60px;gap:12px;align-items:center;padding:6px 0;cursor:default;border-radius:6px}
+.f:hover{background:var(--surface-2)}
+.f .n{font-size:13px;font-weight:500}
+.f .n small{display:block;color:var(--text-3);font-size:11px;line-height:1.3;font-weight:400}
+.f .v{text-align:right;font-size:13px;font-weight:600}
+.track{position:relative;height:6px;background:var(--grid);border-radius:3px}
+.track .mid{position:absolute;left:50%;top:-4px;width:1px;height:14px;background:var(--text-3)}
+.track b{position:absolute;top:0;height:6px;border-radius:3px}
+.formula{font-family:"Cambria Math","Times New Roman",serif;text-align:center;font-size:17px;line-height:1.9;padding:2px 0 12px;border-bottom:1px solid var(--line);color:var(--text)}
+.formula small{display:block;font-family:"Pretendard Variable",Pretendard,sans-serif;font-size:11.5px;color:var(--text-2);line-height:1.3;margin-bottom:4px}
+.now-l{color:var(--text-2);font-size:12px;margin-top:16px}
+.pricebox{display:flex;align-items:center;gap:6px;margin-top:2px}
+.pricebox input{width:7ch;min-width:0;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--text);font:700 40px/1.15 "Pretendard Variable",Pretendard,sans-serif;letter-spacing:-1.2px;padding:0 4px;font-feature-settings:"tnum"}
+.pricebox input:hover{border-color:var(--line)}
+.pricebox input:focus{outline:none;border-color:var(--blue)}
+.pricebox .won{font-size:20px;font-weight:600;color:var(--text-2)}
+.step{display:flex;flex-direction:column;gap:3px;margin-left:6px}
+.step button{width:28px;height:22px;background:var(--surface);color:var(--text-2);border:1px solid var(--line);border-radius:6px;font-size:9px;cursor:pointer;line-height:1;transition:color .15s,border-color .15s}
+.step button:hover{color:var(--blue);border-color:var(--blue)}
+.why{font-size:12px;color:var(--text-2);min-height:36px;margin:4px 0 0 4px}
+.why a{color:var(--blue);cursor:pointer;text-decoration:none;margin-left:8px;font-weight:500}
+.lay{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.lay .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--surface-2);color:var(--text)}
+.lay:last-child .ic{background:var(--blue);color:#fff}
+.lay .t{font-size:13px;font-weight:600}
+.lay .d{font-size:12px;color:var(--text-2)}
+.lay .p{font-size:16px;font-weight:700;text-align:right}
+.lay:last-child .p{color:var(--blue)}
+.lay .p small{display:block;font-size:11.5px;font-weight:500;color:var(--text-2)}
+.alert{font-size:12px;color:var(--orange);margin-top:8px;min-height:16px}
+table.xl{border-collapse:separate;border-spacing:3px;margin-top:10px;font-size:12px;width:100%}
+table.xl th{color:var(--text-2);font-weight:500;padding:3px 6px;text-align:right;white-space:nowrap}
+table.xl td{background:var(--surface-2);padding:5px 8px;text-align:right;border-radius:5px;white-space:nowrap;color:var(--text)}
+table.xl td.row{background:#e8eefc}
+table.xl td.on{background:var(--blue);color:#fff;font-weight:700;font-size:13px}
+table.xl td.on small{display:block;font-size:10.5px;font-weight:500;opacity:.8}
+table.xl td{cursor:default}
+table.xl td.col{background:#e8eefc}
+table.xl td.fut{color:var(--text-3)}
+table.xl th.now{color:var(--blue)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.08);border-radius:8px;padding:8px 10px;font-size:12px;display:none;z-index:9;white-space:nowrap;color:var(--text)}
+#tip .t{color:var(--text-2);margin-bottom:4px}
+#tip .r{display:flex;gap:14px;justify-content:space-between}
+#tip .r i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.grid{grid-template-columns:1.5fr 1fr}
+.sel{font:inherit;font-size:12.5px;color:var(--text);background:var(--surface-2);border:0;border-radius:8px;padding:5px 8px;cursor:pointer}
+.top{flex-wrap:wrap;gap:10px 18px}.top h1{white-space:nowrap}
+.ctl{white-space:nowrap;flex-shrink:0}
+.grid{align-items:stretch}
+table.xl th{white-space:nowrap}
+.wrap{max-width:1320px;padding:18px 20px 32px}
+[hidden]{display:none!important}
+.tag:empty{display:none}
+.rooms{font-size:13px;font-weight:700;color:var(--text)}
+.clk{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:8px;background:var(--surface-2);color:var(--text-2);cursor:pointer}
+.clk:hover,.clk.on{color:var(--blue);background:#e8eefc}
+#scene .axt{font-weight:700;font-size:12.5px;fill:var(--text)}
+.cube{position:relative;cursor:grab;user-select:none}
+#scene text{font-size:11px;fill:var(--text-2)}
+#scene .grid{stroke:#e4e4e8;stroke-width:1}
+#scene .wall{fill:#f7f7f9;stroke:#d4d4d8}
+#scene .pt{cursor:pointer}
+.cube:active{cursor:grabbing}
+.scene{position:relative;transform-style:preserve-3d}
+.layer{position:absolute;left:0;top:0;transform-style:preserve-3d;display:grid;gap:1px;padding:1px;border-radius:3px;background:rgba(255,255,255,.6);transition:opacity .15s}
+.layer.dim .c{opacity:.55}
+.layer .c.hv{outline:3px solid var(--text);outline-offset:0;position:relative;z-index:2}
+.scene.hov .layer:not(.hvl) .c{opacity:.18}
+.scene.hov .layer.hvl .c{opacity:1}
+table.xl td:hover{outline:2px solid var(--text);outline-offset:-2px}
+.layer .c{width:17px;height:17px;border-radius:2px}
+.layer .c.on{outline:2px solid var(--text);outline-offset:-1px}
+.layer .lb{position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);font-size:12px;color:var(--text-2);white-space:nowrap;cursor:pointer}
+.layer.sel .lb{color:var(--blue);font-weight:700}
+.ax{position:absolute;font-size:11px;color:var(--text-2);white-space:nowrap}
+.cubehint{position:absolute;right:6px;bottom:4px;font-size:11px;color:var(--text-3)}
+.cubekey{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2);margin:2px 0 6px}
+.cubekey i{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,hsl(221,83%,93%),hsl(221,83%,32%))}
+.xlhd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.f .n small{display:none}
+.card{padding:14px 16px}
+.f{padding:3px 4px}
+.lay{padding:8px 0}
+.why{min-height:0;margin-bottom:6px}
+details.more{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+details.more summary{cursor:pointer;color:var(--text-2);font-size:12px;list-style:none}
+details.more summary::before{content:"▸ ";font-size:10px}
+details.more[open] summary::before{content:"▾ "}
+.fbox{margin-top:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px 12px}
+.fl{display:grid;grid-template-columns:34px auto 1fr;gap:12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.fl:last-child{border-bottom:0}
+.fk{font-size:11.5px;color:var(--text-2);font-weight:600}
+.fm{font-family:"Cambria Math","Times New Roman",serif;font-size:16px;color:var(--text);white-space:nowrap}
+.fd{font-size:11.5px;color:var(--text-2);text-align:right}
+.morebtn{margin-top:6px;background:none;border:0;color:var(--text-2);font:inherit;font-size:12px;cursor:pointer;padding:2px 0}
+.morebtn:hover{color:var(--blue)}
+table.xl{font-size:11.5px;border-spacing:2px}
+table.xl td{padding:4px 6px}
+.g2{grid-template-columns:1fr 1.7fr}
+.grid>*{min-width:0}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+@media(max-width:1150px){.g2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@font-face{font-family:'ghanachoco';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ghanachoco.woff') format('woff');font-weight:normal;font-display:swap}
+h1,h2{font-family:'ghanachoco','Pretendard Variable',Pretendard,sans-serif;font-weight:normal;letter-spacing:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>숙박 가격 예측 대시보드</h1>
+    <div class="ctl">객실 <select id="room" class="sel"></select></div>
+    <div class="ctl">요일 <span class="seg" id="wd"></span></div>
+    <div class="ctl">행사 <span class="seg" id="event"><button data-v="0" class="on">없음</button><button data-v="1">대형 공연</button></span></div>
+    <div class="ctl">날씨 <span class="seg" id="wx"><button data-v="0" class="on">맑음</button><button data-v="1">비</button></span></div>
+    <div class="ctl"><span class="hr" id="hourL"></span><button class="clk" id="hourMore" title="다른 시각 보기" aria-label="다른 시각 보기"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="morebtn" id="hourNow" style="margin:0" hidden>지금으로</button><input type="range" id="hour" min="10" max="27" value="23" hidden></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>예약 곡선</h2>
+      <div class="sub" id="curveSub"></div>
+      <svg id="curve" viewBox="0 0 660 205"></svg>
+      <div class="legend"><span><i style="border-color:var(--act)"></i>실제 예약</span><span><i class="d" style="border-color:var(--text-2)"></i>목표 예약</span><span><i class="d" style="border-color:var(--blue);opacity:.55"></i>예측</span></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:flex-end;gap:6px;align-items:center"><span class="tag" id="status"></span><span class="rooms" id="nowL"></span></div>
+      <div class="pricebox">
+        <input id="price" inputmode="numeric" aria-label="지금 팔 가격">
+        <span class="won">원</span>
+        <span class="step"><button id="up" title="1% 올리기">▲</button><button id="dn" title="1% 내리기">▼</button></span>
+      </div>
+      <div class="why" id="why"></div>
+      <div id="layers"></div>
+      <div class="alert" id="alert"></div>
+      <details class="more"><summary>계산식</summary>
+        <div class="fbox">
+          <div class="fl"><span class="fk">가격</span><span class="fm">P = B × e<sup>S</sup></span><span class="fd">가격표 가격 B에 보정 S를 곱한다</span></div>
+          <div class="fl"><span class="fk">보정</span><span class="fm">S = Σ w<sub>i</sub>x<sub>i</sub> + Σ γ<sub>ij</sub>x<sub>i</sub>x<sub>j</sub></span><span class="fd">요인 하나씩의 효과 + 두 요인이 겹칠 때의 효과</span></div>
+          <div class="fl"><span class="fk">한도</span><span class="fm">−10% ≤ S ≤ +10%</span><span class="fd">한 번에 ±10%까지 · 1,000원 단위</span></div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>가격 보정 요인</h2><span class="sub">올리면 자세히</span></div>
+      <div id="factors"></div>
+    </div>
+    <div class="card">
+      <div class="xlhd"><h2 style="margin:0">기준가 표 <span class="sub" id="xlSub" style="font-weight:400"></span></h2><span class="ctl" style="gap:14px">차원 <span class="seg" id="xlDim"><button data-v="2">2</button><button data-v="3" class="on">3</button></span> 변수 <span class="seg" id="xlMode"><button data-v="1" class="on">O</button><button data-v="0">X</button></span></span></div>
+      <div class="cube" id="cube"><svg id="scene" viewBox="0 0 640 380" width="100%" height="380"></svg><div class="cubehint">끌면 돌아가요 · 점을 누르면 그 요일</div></div>
+      <button class="morebtn" id="flatBtn"></button>
+      <div id="flat"><div style="overflow-x:auto"><table class="xl" id="xl"></table></div>
+      <button class="morebtn" id="xlMore"></button></div>
+    </div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+/* 엔진 v2 식(quote_v2.py)과 L1·L2·L3 나눔(받은 GPT 인계서 01 3절, 03 2~3절)을 그대로 따름. 값은 모두 가상 */
+const TICK = 1000, MIN_MULT = 0.90, MAX_MULT = 1.10, BTN_STEP = 0.01, BTN_MAX = 6;
+const FLOOR = 0.80, CEIL = 1.30;                                    // 기준가 대비 상하한(가상)
+/* 지금 시각: 컴퓨터 시계. 00~04시는 전날 밤 판매로 24~28시, 아침 05~09시는 10시로 본다 */
+const clockNow = () => { const d = new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
+const NOW_H = (() => { const h = new Date().getHours(); const x = h < 5 ? h+24 : h; return Math.max(10, Math.min(27, x)); })();
+const st = {flat:false, rx:68, rz:-35, xlDim:3, xlAll:false, xlMode:1, room:null, wd:4, event:0, wx:0, hour:NOW_H, buttons:0, manual:null};
+const H0 = 9, H1 = 28, HOURS = []; for(let h=H0; h<=H1; h++) HOURS.push(h);
+const clip = x => Math.max(-1, Math.min(1, x));
+const hl = h => String(h%24).padStart(2,"0")+"시";
+const pct = (v,d=1) => (v>=0?"+":"−") + Math.abs(v*100).toFixed(d) + "%";
+const won = v => Math.round(v).toLocaleString("ko-KR");
+const $ = id => document.getElementById(id);
+
+/* ── L1 기준가 B[객실, 날짜, 시각]: 미리 정해 둔 표(가상) ── */
+/* 엑셀 표 값: excel_params.local.json(어반 자료, 저장소 밖)이 있으면 그것, 없으면 가짜 값 */
+let XL = {floor:50000, time_edges_h:[6,12,24,48,72,168,336,480,720,1440,2160], qty_edges:[0,3,6,9,12,15,18,21],
+  ladder:[0,0.03,0.06,0.09,0.12,0.15,0.18,0.21,0.24,0.27,0.30,0.33,0.36,0.39,0.42,0.45,0.48,0.51],
+  room_ratio:{"미니":1,"베이직":1.1,"스탠다드":1.25,"p스탠다드":1.35,"디럭스":1.5,"커플":1.7,"프라임":1.9,"프레지던트":2.3}, weekday_ratio:[1,1,1,1.05,1.3,1.45,1.1], round_to:100, fake:true};
+const WD = ["월","화","수","목","금","토","일"];
+const ROW_L = ["6시간","12시간","1일","2일","3일","7일","14일","20일","30일","60일","90일"];
+const CUTOFF = 28;                              // 오늘 밤 판매 마감 04시(가정)
+const lead = h => Math.max(0.5, CUTOFF - h);
+const rowOf = lh => { const i = XL.time_edges_h.findIndex(e => lh <= e); return i < 0 ? XL.time_edges_h.length-1 : i; };
+const colOf = n => { let j = 0; XL.qty_edges.forEach((e,i)=>{ if(n >= e) j = i; }); return j; };
+const ROOMS = () => Math.round(XL.qty_edges[XL.qty_edges.length-1]*1.15) || 24;   // 전체 방 수(가정)
+function xlPrice(i, j, room=st.room){
+  const k = Math.max(0, Math.min(XL.ladder.length-1, i+j)), rr = XL.room_ratio[room], wr = XL.weekday_ratio[st.wd];
+  const raw = XL.floor*(1+XL.ladder[k])*rr*wr, u = XL.round_to || 100;
+  return Math.max(Math.floor(raw/u+0.5)*u, XL.floor*rr);
+}
+const booked = h => Math.round(raw(h).actual*ROOMS());
+function xlNow(h){ return xlPrice(rowOf(lead(h)), colOf(booked(h))); }
+const EVENT_K = 1.25;                                             // 대형 공연 날 기준가 배율(가상, 효한 님 답으로 채움)
+/* L1 기준가 B[객실, 요일, 시각] (받은 GPT 인계서 03 2절): 엑셀 사다리에 「실제」 예약 대신 「목표」 예약을 넣어
+   미리 정해 둔 3차원 표로 만든다. 실제 예약이 목표와 얼마나 다른지는 L2 「예약 차이」가 한 번만 센다. */
+const planned = h => Math.round(raw(h).target*ROOMS());
+function B3(room, h){ return Math.round(xlPrice(rowOf(lead(h)), colOf(planned(h)), room)*(st.event ? EVENT_K : 1)/TICK)*TICK; }
+function L1(h){ return B3(st.room, h); }
+
+/* ── 가상 원자료 ── */
+function raw(h){
+  const dayK = [0.85,0.85,0.88,0.92,1.12,1.22,0.95][st.wd] * (st.event ? 1.15 : 1);
+  const target = 1/(1+Math.exp(-(h-19)/2.6));                   // L1이 내는 목표 예약 곡선
+  const rainMm = st.wx ? 6*Math.exp(-((h-21)**2)/6) : 0;       // 예보에 없던 비(실황 − 예보)
+  const ahead = (dayK-1)*0.55 - Math.min(0.25, rainMm*0.04)*(1 - 1.3/(1+Math.exp(-(h-23))));   // 비: 나오기 전엔 −, 이미 나온 밤엔 +
+  const actual = Math.min(1, target*(1+ahead*Math.min(1,(h-H0)/10)));
+  const usual = (18000 + 32000*Math.exp(-((h-23)**2)/18))*dayK;  // 기대 인구: 요일·행사까지 넣은 값(L1과 안 겹치게)
+  const people = usual*(1 + (st.wd>=4?0.06:-0.03))*(1 - Math.min(0.35, rainMm*0.06)*(h>=23?0.4:1));
+  const afterLast = h >= 25;                                     // 01시 막차 지남
+  const inquiry = (dayK-1)*0.5 + (afterLast ? 0.15 : 0);
+  const normalSold = 0.15 + 0.25*target;                          // 주변 숙소 평소 매진 비율
+  const sold = Math.min(1, normalSold*(dayK>1?1.3:0.9));
+  const nearbyK = dayK>1?1.06:0.97;                               // 주변 공개 가격 ÷ 엑셀 표
+  return {target, actual, usual, people, rainMm, afterLast, inquiry, normalSold, sold, nearbyK};
+}
+
+/* ── L2 실시간 수요 · L3 시장: 한 번씩만 센다 ──
+   L1은 목표 예약으로 만든 표라, 실제 예약과의 차이(수)와 속도는 L2에서 센다.
+   기대 인구에 요일·행사를 넣어 인파는 그 밖의 차이만 본다. 비는 예보와 다른 만큼만 기후로 센다. */
+const F = [
+  {id:"stock",    L:2, n:"예약 차이",   s:"실제 예약률 − 목표 예약률",               w:0.08, obs:"산하 · 관측"},
+  {id:"pace",     L:2, n:"예약 속도",   s:"한 시간 예약 − 기대",                     w:0.06, obs:"산하 · 관측"},
+  {id:"crowd",    L:2, n:"지역 인파",   s:"신촌·홍대 인구 ÷ 같은 요일·행사 기대",     w:0.05, obs:"서울시 · 관측"},
+  {id:"climate",  L:2, n:"기후",        s:"비·기온 실황 − 예보",                     w:0.03, obs:"기상청 · 관측"},
+  {id:"transit",  L:2, n:"교통",        s:"막차 뒤 남은 사람",                       w:0.03, obs:"서울시 · 관측"},
+  {id:"reaction", L:2, n:"고객 반응",   s:"전화 문의 · OTA 조회",                    w:0.03, obs:"산하·OTA · 관측"},
+  {id:"cxw",      L:2, n:"기후 × 인파", s:"이미 나온 밤에 비 → 방을 찾음",           w:-0.04, obs:"겹침", inter:true},
+  {id:"market",   L:3, n:"주변 매진",   s:"비교 숙소 매진 비율 − 평소",               w:0.04, obs:"공개 화면 · 관측"},
+];
+function signals(h){
+  const r = raw(h), p = raw(Math.max(H0,h-1));
+  const pace = clip(((r.actual-p.actual)-(r.target-p.target))/0.03);
+  const crowd = clip(Math.log(r.people/r.usual)/Math.log(2));
+  const climate = clip(-r.rainMm/5);
+  return {
+    stock: clip((r.actual-r.target)/0.15), pace, crowd, climate,
+    transit: r.afterLast ? clip(r.people/r.usual-0.6) : 0,
+    reaction: clip(r.inquiry),
+    cxw: climate*crowd*(h>=23?1:0),                              // 늦은 밤에만 겹침
+    market: clip((r.sold-r.normalSold)/0.3),
+    _: {r},
+  };
+}
+/* quote_v2.py 안전 규칙: 재고 0·마감이면 가격 없음, 보정 ±10%, 원터치 ±6, 상하한 ∩ 직전 게시가 ±10%, 1,000원 단위 */
+const MAX_MOVE = 0.10;
+const leftRooms = h => ROOMS() - booked(h);
+const guardBand = (h, prior) => { const B = L1(h); let lo = B*FLOOR, hi = B*CEIL;
+  if(prior){ lo = Math.max(lo, prior*(1-MAX_MOVE)); hi = Math.min(hi, prior*(1+MAX_MOVE)); } return [lo, hi]; };
+function quote(h, buttons, withPrior=true){
+  if(h >= CUTOFF) return {price:null, reason:"마감"};
+  if(leftRooms(h) <= 0) return {price:null, reason:"매진"};
+  const B = L1(h), s = signals(h), c = {};
+  F.forEach(f => c[f.id] = f.w*s[f.id]);
+  const lo = Math.log(MIN_MULT), hi = Math.log(MAX_MULT);
+  const s2 = F.filter(f=>f.L===2).reduce((a,f)=>a+c[f.id],0);
+  const s3 = c.market;
+  const sAll = Math.max(lo, Math.min(hi, s2+s3));
+  const p2 = B*Math.exp(Math.max(lo, Math.min(hi, s2)));
+  const b = Math.max(-BTN_MAX,Math.min(BTN_MAX,buttons)), btn = Math.log(1+BTN_STEP*b);
+  let prov = B*Math.exp(sAll+btn), notes = [];
+  if(s2+s3 !== sAll) notes.push("보정이 ±10%를 넘어 잘림");
+  if(b !== buttons) notes.push("원터치는 ±6%까지");
+  const prior = withPrior && h > H0 ? quote(h-1, 0, false).price : null;     // 한 시간 전 게시가(가상)
+  const [gl, gh] = guardBand(h, prior);
+  if(gl > gh) return {price:null, reason:"상하한과 변동폭이 안 겹침 · 게시 안 함", B, s, c, s2, s3, p2, btn, notes, r:s._.r};
+  if(prov<gl || prov>gh){ notes.push(prior && (prov>prior*(1+MAX_MOVE) || prov<prior*(1-MAX_MOVE)) ? "한 번에 ±10%까지만 움직임" : "상하한에 걸림"); prov = Math.max(gl, Math.min(gh, prov)); }
+  const price = Math.floor(prov/TICK+0.5)*TICK;
+  return {B, s, c, s2, s3, p2, btn, price, notes, prior, r: s._.r};
+}
+
+/* ── 그리기 ── */
+const fitPrice = el => { const v = el.value || el.placeholder || ""; const commas = (v.match(/,/g)||[]).length; el.style.width = Math.max(3, v.length - commas*0.6 + 0.4) + "ch"; };
+const tip = $("tip");
+function showTip(e, title, rows){
+  tip.innerHTML = `<div class="t">${title}</div>` + rows.map(r=>`<div class="r"><span>${r[2]?`<i style="background:${r[2]}"></i>`:""}${r[0]}</span><b>${r[1]}</b></div>`).join("");
+  tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX+14, innerWidth-tip.offsetWidth-8)+"px"; tip.style.top = (e.clientY+14)+"px";
+}
+const hideTip = () => tip.style.display = "none";
+
+function drawCurve(){
+  const svg=$("curve"), w=660, H=205, L=40, R=10, T=22, Bm=24, now=st.hour;
+  const x = h => L+(h-H0)/(H1-H0)*(w-L-R), y = v => T+(1-v/100)*(H-T-Bm);
+  const act = HOURS.filter(h=>h<=now).map(h=>[h, raw(h).actual*100]);
+  const tgt = HOURS.map(h=>[h, raw(h).target*100]);
+  const nowV = raw(now).actual, pace = signals(now).pace;
+  const fut = HOURS.filter(h=>h>=now).map(h=>[h, Math.min(100,(nowV+(raw(h).target-raw(now).target)*(1+0.25*pace))*100)]);
+  const band = fut.map(([h,v])=>{ const sp=12*(h-now)/(H1-now||1); return [h, Math.max(0,v-sp), Math.min(100,v+sp)]; });
+  const path = pts => pts.map((p,i)=>(i?"L":"M")+x(p[0]).toFixed(1)+","+y(p[1]).toFixed(1)).join("");
+  let g = "";
+  [0,25,50,75,100].forEach(v=> g += `<line x1="${L}" x2="${w-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}%</text>`);
+  [9,13,17,21,24,28].forEach(h=> g += `<text x="${x(h)}" y="${H-5}" text-anchor="middle">${hl(h)}</text>`);
+  g += `<path d="${path(band.map(b=>[b[0],b[2]]))}${path(band.map(b=>[b[0],b[1]]).reverse()).replace("M","L")}Z" fill="var(--blue)" opacity=".08"/>`;
+  g += `<path d="${path(tgt)}" fill="none" stroke="var(--text-2)" stroke-width="1.6" stroke-dasharray="5 4"/>`;
+  g += `<path d="${path(fut)}" fill="none" stroke="var(--blue)" opacity=".55" stroke-width="2" stroke-dasharray="6 4"/>`;
+  g += `<path d="${path(act)}" fill="none" stroke="var(--act)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g += `<line x1="${x(now)}" x2="${x(now)}" y1="${T}" y2="${H-Bm}" stroke="var(--text-3)" stroke-dasharray="3 3"/>`;
+  g += `<circle cx="${x(now)}" cy="${y(nowV*100)}" r="5" fill="var(--act)" stroke="var(--surface)" stroke-width="2"/>`;
+  g += `<text x="${x(now)}" y="${T-8}" text-anchor="middle" style="fill:var(--text);font-size:12.5px">지금 ${hl(now)}</text>`;
+  g += `<line class="xh" y1="${T}" y2="${H-Bm}" stroke="var(--text-2)" opacity="0"/><rect x="${L}" y="${T}" width="${w-L-R}" height="${H-T-Bm}" fill="transparent"/>`;
+  svg.innerHTML = g;
+  const xh = svg.querySelector(".xh");
+  svg.onmousemove = e => { const pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    const h = Math.round(H0+(p.x-L)/(w-L-R)*(H1-H0)); if(h<H0||h>H1){hideTip();return;}
+    xh.setAttribute("x1",x(h)); xh.setAttribute("x2",x(h)); xh.setAttribute("opacity",.5);
+    const rows = [["목표", tgt.find(q=>q[0]===h)[1].toFixed(0)+"%"]];
+    const a = act.find(q=>q[0]===h); if(a) rows.unshift(["실제", a[1].toFixed(0)+"%", "var(--act)"]);
+    const f = fut.find(q=>q[0]===h); if(f && h>now) rows.push(["예측", f[1].toFixed(0)+"%", "var(--blue)"]);
+    { const qq = quote(h,0); rows.push(["그 시각 가격", qq.price ? won(qq.price)+"원" : qq.reason]); }
+    showTip(e, hl(h), rows); };
+  svg.onmouseleave = () => { hideTip(); xh.setAttribute("opacity",0); };
+  const r = raw(now);
+  $("curveSub").textContent = `오늘 밤 ${st.room} · ${WD[st.wd]}요일 · 예약 ${booked(now)}실 / 남은 방 ${leftRooms(now)}실 · 예약률 ${Math.round(r.actual*100)}% (목표 ${Math.round(r.target*100)}%)`;
+}
+
+function detail(id, q){
+  const s = q.s, r = q.r;
+  return {
+    pace:[["한 시간 예약 증가 − 기대", (s.pace*3).toFixed(1)+"%p"],["신호", s.pace.toFixed(2)]],
+    crowd:[["지금 인구", won(r.people)+"명"],["기대(요일·행사 포함)", won(r.usual)+"명"],["신호", s.crowd.toFixed(2)]],
+    climate:[["예보에 없던 비", r.rainMm.toFixed(1)+"mm"],["신호", s.climate.toFixed(2)]],
+    transit:[["막차 지남", r.afterLast?"예":"아니오"],["신호", s.transit.toFixed(2)]],
+    reaction:[["문의·조회 평소 대비", pct(r.inquiry,0)],["신호", s.reaction.toFixed(2)]],
+    cxw:[["기후 × 인파", `${s.climate.toFixed(2)} × ${s.crowd.toFixed(2)}`],["23시 뒤에만 켬", st.hour>=23?"켜짐":"꺼짐"]],
+    market:[["주변 매진 비율", pct(r.sold,0).replace("+","")],["평소", pct(r.normalSold,0).replace("+","")],["신호", s.market.toFixed(2)]],
+  }[id].concat([["기준 시각", hl(st.hour)+" · "+F.find(f=>f.id===id).obs]]);
+}
+function drawFactors(q){
+  const el = $("factors"); let h = "";
+  if(!q.c){ el.innerHTML = `<div class="sub" style="padding:8px 0">${q.reason} · 보정할 가격이 없어요</div>`; return; }
+  [2,3].forEach(L => {
+    h += `<div class="sub" style="margin:${L===3?12:4}px 0 2px;font-weight:600">L${L} · ${L===2?"실시간 수요":"시장 검증 (공개 가격은 알림만)"}</div>`;
+    F.filter(f=>f.L===L).forEach(f => {
+      const c = Math.exp(q.c[f.id])-1, wpx = Math.min(50, Math.abs(c)/0.05*50);
+      h += `<div class="f" data-id="${f.id}"><div class="n">${f.n}<small>${f.s}</small></div>
+        <div class="track"><span class="mid"></span><b style="left:${c>=0?50:50-wpx}%;width:${wpx}%;background:${c>=0?"var(--pos)":"var(--neg)"}"></b></div>
+        <div class="v" style="color:${Math.abs(c)<0.0005?"var(--text-3)":c>0?"var(--pos)":"var(--neg)"}">${pct(c)}</div></div>`;
+    });
+  });
+  el.innerHTML = h;
+  el.querySelectorAll(".f").forEach(row => { const f = F.find(x=>x.id===row.dataset.id);
+    row.onmousemove = e => showTip(e, `${f.n} — ${f.s} · 무게 ${f.w>0?"+":"−"}${Math.abs(f.w)}`, detail(f.id, q).concat([["가격에", pct(Math.exp(q.c[f.id])-1)]]));
+    row.onmouseleave = hideTip; });
+}
+
+function drawRight(q){
+  $("nowL").textContent = `남은 객실 ${Math.max(0, leftRooms(st.hour))}개`;
+  if(q.price == null && !q.B){ $("price").value = q.reason; fitPrice($("price")); $("why").textContent = "팔 방이 없어 가격을 내지 않아요"; $("status").textContent = "";
+    $("layers").innerHTML = ["①|엑셀 표 가격","②|기준가 + 새 변수","③|지금 팔 가격"].map(t=>{const [i,n]=t.split("|"); return `<div class="lay"><div class="ic">${i}</div><div><div class="t">${n}</div><div class="d">${q.reason}</div></div><div class="p">—<small>&nbsp;</small></div></div>`;}).join(""); $("alert").textContent = ""; return; }
+  const engine = q.price ?? q.B, shown = st.manual ?? engine;
+  if(document.activeElement !== $("price")) $("price").value = won(shown);
+  const inp = $("price"); fitPrice(inp);
+  const why = [];
+  if(st.manual != null) why.push(`직접 넣은 값 · 엔진은 ${won(engine)}원 (${pct(shown/engine-1)})<a id="reset">엔진 값으로</a>`);
+  else if(st.buttons) why.push(`매니저 ${st.buttons>0?"+":""}${st.buttons}% 반영 · 엔진만이면 ${won(quote(st.hour,0).price)}원<a id="reset">되돌리기</a>`);
+  else why.push(`엑셀 표 ${won(xlNow(st.hour))}원 대비 ${pct(engine/xlNow(st.hour)-1)}`);
+  if(q.notes.length) why.push(q.notes.join(" · "));
+  if(st.manual != null){ const [gl, gh] = guardBand(st.hour, q.prior); if(shown < gl || shown > gh) why.push(`<span style="color:var(--orange)">안전 범위(${won(Math.ceil(gl/TICK)*TICK)}~${won(Math.floor(gh/TICK)*TICK)}원) 밖 · 확인 필요</span>`); }
+  const lock = lead(st.hour) <= 6;
+  $("status").textContent = st.manual != null ? "직접 입력" : "";
+  $("why").innerHTML = why.join("<br>");
+  const rs = $("reset"); if(rs) rs.onclick = () => { st.manual = null; st.buttons = 0; render(); };
+
+  const xl = xlNow(st.hour), engineOnly = quote(st.hour,0).price ?? xl;
+  const L = [
+    ["①", "var(--l1)", "엑셀 표 가격", `${st.room} · ${WD[st.wd]} · 마감 ${lead(st.hour)}시간 전 · ${booked(st.hour)}실 예약`, xl, "지금까지 방식"],
+    ["②", "var(--l2)", "기준가 + 새 변수", `기준가 ${won(L1(st.hour))}${st.event?`(행사 ×${EVENT_K})`:""} → L2 수요 ${pct(Math.exp(Math.max(Math.log(MIN_MULT),Math.min(Math.log(MAX_MULT),q.s2)))-1)} → L3 시장 ${pct(Math.exp(q.s3)-1)}`, engineOnly, pct(engineOnly/xl-1)+" vs 표"],
+    ["③", "var(--text)", "지금 팔 가격", st.manual!=null ? "매니저가 직접 넣음" : st.buttons ? `매니저 ${st.buttons>0?"+":""}${st.buttons}%` : "엔진 그대로", shown, pct(shown/xl-1)+" vs 표"],
+  ];
+  $("layers").innerHTML = L.map(l=>`<div class="lay"><div class="ic" style="color:${l[1]}">${l[0]}</div><div><div class="t">${l[2]}</div><div class="d">${l[3]}</div></div><div class="p">${won(l[4])}원<small>${l[5]}</small></div></div>`).join("");
+  const nearbyMedian = xl*q.r.nearbyK, gap = shown/nearbyMedian - 1;
+  $("alert").textContent = Math.abs(gap) > 0.15 ? `주변 공개 가격(${won(nearbyMedian)}원)과 ${pct(gap,0)} 벌어짐 · 가격은 안 따라가고 알림만` : "";
+}
+
+function drawXL2(q, shown){
+  const ci = rowOf(lead(st.hour)), cj = colOf(booked(st.hour)), add = st.xlMode && q.price != null;
+  const mult = add ? q.price/xlNow(st.hour) : 1;
+  let h = `<tr><th>남은 시간 \\ 예약</th>${XL.qty_edges.map(v=>`<th>${v}실~</th>`).join("")}</tr>`;
+  XL.time_edges_h.forEach((_,i)=>{ if(!st.xlAll && i > 5 && i !== ci) return; h += `<tr><th>${ROW_L[i]||XL.time_edges_h[i]+"h"}</th>` + XL.qty_edges.map((_,j)=>{
+    const base = xlPrice(i,j), now = i===ci && j===cj;
+    if(now){ const v = add ? shown : base; return `<td class="on" data-b="${base}" data-v="${v ?? ""}">${v==null ? q.reason : won(v)}${add && v!=null ? `<small>표 ${won(base)}</small>` : ""}</td>`; }
+    const v = add ? Math.floor(base*mult/TICK+0.5)*TICK : base;
+    return `<td class="${i===ci?"row":""}" data-b="${base}" data-v="${v}">${won(v)}</td>`; }).join("") + "</tr>"; });
+  $("xl").innerHTML = h;
+  $("xl").onmousemove = e => { const td = e.target.closest("td"); if(!td){ hideTip(); return; }
+    const b = +td.dataset.b, v = td.dataset.v === "" ? null : +td.dataset.v;
+    showTip(e, td.classList.contains("on") ? "지금" : "같은 조건이면", [["엑셀 표", won(b)+"원"], ...(add && v!=null ? [["변수 더한 값", won(v)+"원"], ["차이", pct(v/b-1)]] : [])]); };
+  $("xl").onmouseleave = hideTip;
+  $("xlMore").textContent = st.xlAll ? "▾ 7일까지만 보기" : `▸ 90일까지 펼치기 (${XL.time_edges_h.length-6}줄 더)`;
+}
+/* 3차원 기준가 B[객실, 요일, 시각]: 요일을 층으로 쌓은 입체. 색이 진할수록 비쌈 */
+const CUBE_H = HOURS.filter(h => h >= 10 && h < CUTOFF);
+function cubeVals(){
+  const rooms = Object.keys(XL.room_ratio), keep = st.wd, v = [];
+  const M = CUBE_H.map(h => { if(!st.xlMode) return 1; const qq = quote(h, 0); return qq.price != null ? qq.price/L1(h) : 1; });
+  for(let d=0; d<7; d++){ st.wd = d; v.push(rooms.map(r => CUBE_H.map((h,j) => d===keep ? Math.floor(B3(r, h)*M[j]/TICK+0.5)*TICK : B3(r, h)))); }
+  st.wd = keep; return {rooms, v};
+}
+/* 3차원 점 그림: 가로 = 시각, 깊이 = 요일, 높이 = 가격. 객실은 위에서 고름 */
+function drawCube(){
+  const room = st.room, keep = st.wd, pts = [];
+  const M = CUBE_H.map(h => { if(!st.xlMode) return 1; const qq = quote(h, 0); return qq.price != null ? qq.price/L1(h) : 1; });
+  for(let d=0; d<7; d++){ st.wd = d; CUBE_H.forEach((h,j) => pts.push({d, h, v: d===keep ? Math.floor(B3(room,h)*M[j]/TICK+0.5)*TICK : B3(room,h)})); }
+  st.wd = keep;
+  const vs = pts.map(p=>p.v), lo = Math.min(...vs), hi = Math.max(...vs);
+  const stepV = Math.pow(10, Math.floor(Math.log10((hi-lo)/4 || 1000)))*(((hi-lo)/4)/Math.pow(10, Math.floor(Math.log10((hi-lo)/4 || 1000))) > 5 ? 10 : ((hi-lo)/4)/Math.pow(10, Math.floor(Math.log10((hi-lo)/4 || 1000))) > 2 ? 5 : 2);
+  const vLo = Math.floor(lo/stepV)*stepV, vHi = Math.ceil(hi/stepV)*stepV;
+  const nx = h => -1 + 2*(h-CUBE_H[0])/(CUBE_H.at(-1)-CUBE_H[0]), ny = d => -1 + 2*d/6, nz = v => -1 + 2*(v-vLo)/Math.max(1,vHi-vLo);
+  const az = st.rz*Math.PI/180, el = (90-st.rx)*Math.PI/180, S = 150, cx = 320, cy = 200;
+  const P = (x,y,z) => { const x1 = x*Math.cos(az) - y*Math.sin(az), y1 = x*Math.sin(az) + y*Math.cos(az);
+    return [cx + S*x1, cy - S*0.85*(z*Math.cos(el) + y1*Math.sin(el)*0.9), y1]; };
+  const L = (a,b,c="grid") => { const p = P(...a), q = P(...b); return `<line class="${c}" x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}"/>`; };
+  const poly = ps => `<polygon class="wall" points="${ps.map(p=>P(...p).slice(0,2).join(",")).join(" ")}"/>`;
+  const fx = Math.sin(az) > 0 ? 1 : -1, fy = Math.cos(az) > 0 ? 1 : -1;     // 먼 쪽 벽
+  let g = poly([[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1]]) + poly([[fx,-1,-1],[fx,1,-1],[fx,1,1],[fx,-1,1]]) + poly([[-1,fy,-1],[1,fy,-1],[1,fy,1],[-1,fy,1]]);
+  const xt = [10,14,18,22,26].filter(h => h >= CUBE_H[0]), zt = []; for(let v=vLo; v<=vHi+1; v+=stepV) zt.push(v);
+  xt.forEach(h => { g += L([nx(h),-1,-1],[nx(h),1,-1]) + L([nx(h),fy,-1],[nx(h),fy,1]); });
+  [0,1,2,3,4,5,6].forEach(d => { g += L([-1,ny(d),-1],[1,ny(d),-1]) + L([fx,ny(d),-1],[fx,ny(d),1]); });
+  zt.forEach(v => { g += L([-1,fy,nz(v)],[1,fy,nz(v)]) + L([fx,-1,nz(v)],[fx,1,nz(v)]); });
+  const T = (pos, t, anchor="middle", c="") => { const p = P(...pos); return `<text class="${c}" x="${p[0]}" y="${p[1]}" text-anchor="${anchor}" dominant-baseline="middle">${t}</text>`; };
+  xt.forEach(h => g += T([nx(h), -fy*1.18, -1], hl(h)));
+  [0,1,2,3,4,5,6].forEach(d => g += T([-fx*1.15, ny(d), -1], WD[d]));
+  zt.forEach(v => g += T([-fx, fy*1.12, nz(v)], (v/10000).toFixed(v%10000?1:0)+"만", "end"));
+  g += T([0, -fy*1.6, -1], "시각", "middle", "axt") + T([-fx*1.4, 0, -1], "요일", "middle", "axt") + T([-fx, fy*1.12, 1.22], `가격 (${st.room})`, "end", "axt");
+  const proj = pts.map(p => { const q = P(nx(p.h), ny(p.d), nz(p.v)); return {...p, X:q[0], Y:q[1], D:q[2]}; }).sort((a,b) => b.D - a.D);
+  proj.forEach(p => { const now = p.d===keep && p.h===st.hour, sel = p.d===keep;
+    g += `<circle class="pt" data-d="${p.d}" data-h="${p.h}" data-v="${p.v}" cx="${p.X}" cy="${p.Y}" r="${now?7:sel?4.5:3.6}" fill="${now?"var(--orange)":"var(--blue)"}" fill-opacity="${now?1:sel?.95:.4}" stroke="#fff" stroke-width="${now?2:.8}"/>`; });
+  g += `<g id="hvg"></g>`;
+  const nowV = (pts.find(p => p.d===keep && p.h===st.hour) || {}).v;
+  const sc = $("scene"); sc.innerHTML = g;
+  sc.onmousemove = e => { const c = e.target.closest(".pt"); $("hvg").innerHTML = ""; if(!c){ hideTip(); return; }
+    const d = +c.dataset.d, h = +c.dataset.h, v = +c.dataset.v, top = P(nx(h), ny(d), nz(v)), bot = P(nx(h), ny(d), -1);
+    const ax1 = P(nx(h), -fy, -1), ax2 = P(-fx, ny(d), -1), wz = P(fx, ny(d), nz(v)), ln = (a,b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>`;
+    $("hvg").innerHTML = ln(bot, ax1) + ln(bot, ax2) + ln(top, wz) + `<line x1="${top[0]}" y1="${top[1]}" x2="${bot[0]}" y2="${bot[1]}" stroke="var(--text)" stroke-dasharray="3 3"/><circle cx="${top[0]}" cy="${top[1]}" r="8" fill="none" stroke="var(--text)" stroke-width="2"/><circle cx="${bot[0]}" cy="${bot[1]}" r="2.5" fill="var(--text)"/>`;
+    showTip(e, `${room} · ${WD[d]}요일 · ${hl(h)}`, [[d===keep && st.xlMode ? "변수 더한 값" : "기준가 B", won(v)+"원"], ...(nowV ? [["지금 점 대비", d===keep && h===st.hour ? "지금" : pct(v/nowV-1)]] : [])]); };
+  sc.onmouseleave = () => { hideTip(); $("hvg").innerHTML = ""; };
+  sc.onclick = e => { const c = e.target.closest(".pt"); if(!c) return; st.wd = +c.dataset.d;
+    document.querySelectorAll("#wd button").forEach(b => b.classList.toggle("on", +b.dataset.v === st.wd)); st.manual = null; st.buttons = 0; render(); };
+}
+(() => { let drag = null;
+  document.addEventListener("mousedown", e => { if($("cube").contains(e.target)) drag = {x:e.clientX, y:e.clientY, rx:st.rx, rz:st.rz, moved:false}; });
+  document.addEventListener("mousemove", e => { if(!drag) return; const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy) > 3) drag.moved = true; if(!drag.moved) return;
+    st.rz = Math.max(-80, Math.min(80, drag.rz + dx*0.4)); st.rx = Math.max(55, Math.min(85, drag.rx - dy*0.25)); hideTip(); drawCube(); });
+  document.addEventListener("click", e => { if(drag && drag.moved){ e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("mouseup", () => setTimeout(() => drag = null, 0));
+})();
+$("flatBtn").onclick = () => { st.flat = !st.flat; render(); };
+function drawXL(q, shown){
+  const three = st.xlDim === 3;
+  $("cube").hidden = !three; $("flatBtn").hidden = !three; $("flat").hidden = three && !st.flat;
+  if(three){ drawCube(); $("flatBtn").textContent = st.flat ? `▾ ${WD[st.wd]}요일 표 접기` : `▸ ${WD[st.wd]}요일 층을 표로 펼치기`; }
+  if(!three) return drawXL2(q, shown);
+  const rooms = Object.keys(XL.room_ratio), add = st.xlMode;
+  const hrs = HOURS.filter(h => h >= 10 && h < CUTOFF && (st.xlAll || h >= 18 || h === st.hour));
+  const mult = h => { const qq = quote(h, 0); return qq.price != null ? qq.price/L1(h) : null; };
+  const M = {}; if(add) hrs.forEach(h => M[h] = mult(h));
+  let t = `<tr><th>객실 \\ 시각</th>${hrs.map(h=>`<th class="${h===st.hour?"now":""}">${hl(h)}</th>`).join("")}</tr>`;
+  rooms.forEach(r => { t += `<tr><th>${r}</th>` + hrs.map(h => {
+    const b = B3(r, h), on = r===st.room && h===st.hour, fut = h > st.hour;
+    if(on){ const v = add ? shown : b;
+      return `<td class="on" data-b="${b}" data-v="${v ?? ""}" data-h="${h}" data-r="${r}">${v==null ? q.reason : won(v)}${add && v!=null ? `<small>표 ${won(b)}</small>` : ""}</td>`; }
+    const v = add ? (M[h]==null ? null : Math.floor(b*M[h]/TICK+0.5)*TICK) : b;
+    return `<td class="${r===st.room?"row":""} ${h===st.hour?"col":""} ${fut?"fut":""}" data-b="${b}" data-v="${v ?? ""}" data-h="${h}" data-r="${r}">${v==null ? "—" : won(v)}</td>`; }).join("") + "</tr>"; });
+  $("xl").innerHTML = t;
+  $("xl").onmousemove = e => { const td = e.target.closest("td"); if(!td){ hideTip(); return; }
+    const b = +td.dataset.b, v = td.dataset.v === "" ? null : +td.dataset.v, h = +td.dataset.h;
+    showTip(e, `${td.dataset.r} · ${WD[st.wd]} · ${hl(h)}${h > st.hour ? " (예측)" : ""}`,
+      [["기준가 B", won(b)+"원"], ["남은 시간", lead(h)+"시간"], ["목표 예약", planned(h)+"실"],
+       ...(add ? [["변수 더한 값", v==null ? "가격 없음" : won(v)+"원"], ...(v==null ? [] : [["차이", pct(v/b-1)]])] : [])]); };
+  $("xl").onmouseleave = hideTip;
+  $("xlMore").textContent = st.xlAll ? "▾ 18시부터만 보기" : "▸ 10시부터 펼치기";
+}
+$("xlMore").onclick = () => { st.xlAll = !st.xlAll; render(); };
+function render(){
+  $("hourL").textContent = st.hour === NOW_H ? `지금 ${clockNow()}` : `${hl(st.hour)}로 바꿔 봄`;
+  $("hourMore").classList.toggle("on", !$("hour").hidden); $("hourNow").hidden = st.hour === NOW_H;
+  const q = quote(st.hour, st.buttons);
+  drawCurve(); drawFactors(q); drawRight(q);
+  drawXL(q, st.manual ?? q.price);
+  $("xlSub").textContent = "";
+}
+document.querySelectorAll(".seg").forEach(seg => seg.onclick = e => { const b = e.target.closest("button"); if(!b) return;
+  seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
+  st[seg.id] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; if(!["xlMode","xlDim"].includes(seg.id)){ st.manual = null; st.buttons = 0; } render(); });
+$("hourNow").onclick = () => { const sl = $("hour"); sl.hidden = true; st.hour = NOW_H; sl.value = NOW_H; st.manual = null; st.buttons = 0; render(); };
+$("hourMore").onclick = () => { const sl = $("hour");
+  if(sl.hidden){ sl.hidden = false; } else { sl.hidden = true; st.hour = NOW_H; sl.value = NOW_H; st.manual = null; st.buttons = 0; } render(); };
+$("hour").oninput = e => { st.hour = +e.target.value; st.manual = null; st.buttons = 0; render(); };
+$("price").oninput = e => fitPrice(e.target);
+const bump = k => { if(st.manual != null){ st.manual = Math.round(st.manual*(1+k*BTN_STEP)/TICK)*TICK; } else { st.buttons = Math.max(-BTN_MAX, Math.min(BTN_MAX, st.buttons+k)); } render(); };
+$("up").onclick = () => bump(1); $("dn").onclick = () => bump(-1);
+$("price").onchange = e => { const v = +e.target.value.replace(/[^0-9]/g,""); st.manual = v > 0 ? v : null; e.target.blur(); render(); };
+$("price").onkeydown = e => { if(e.key==="Enter") e.target.blur(); if(e.key==="ArrowUp"){e.preventDefault();bump(1);} if(e.key==="ArrowDown"){e.preventDefault();bump(-1);} };
+$("price").onblur = () => render();
+function buildSegs(){
+  const rooms = Object.keys(XL.room_ratio); st.room = st.room && rooms.includes(st.room) ? st.room : (rooms.find(r=>r.includes("스탠다드")) || rooms[0]);
+  $("room").innerHTML = rooms.map(r=>`<option ${r===st.room?"selected":""}>${r}</option>`).join("");
+  $("room").onchange = e => { st.room = e.target.value; st.manual = null; st.buttons = 0; render(); };
+  $("wd").innerHTML = WD.map((d,i)=>`<button data-v="${i}" class="${i===st.wd?"on":""}">${d}</button>`).join("");
+}
+fetch("excel_params.local.json").then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(j) XL = j; buildSegs(); render(); });
+</script>
+</body>
+</html>
